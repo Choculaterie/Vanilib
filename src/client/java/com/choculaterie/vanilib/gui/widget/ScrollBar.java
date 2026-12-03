@@ -3,7 +3,8 @@ package com.choculaterie.vanilib.gui.widget;
 import com.choculaterie.vanilib.gui.theme.UITheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.choculaterie.vanilib.util.MouseState;
 
 public class ScrollBar implements Renderable {
     private static final int MIN_HANDLE_HEIGHT = 20;
@@ -72,7 +73,7 @@ public class ScrollBar implements Renderable {
     }
 
     public boolean updateAndRender(GuiGraphics context, int mouseX, int mouseY, float delta, long windowHandle) {
-        boolean isMouseDown = GLFW.glfwGetMouseButton(windowHandle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean isMouseDown = MouseState.isLeftDown();
 
         double handleHeight = getHandleHeight();
         double maxHandleY = getMaxHandleY();
@@ -121,15 +122,18 @@ public class ScrollBar implements Renderable {
     }
 
     private void drawScrollBar(GuiGraphics context, double handleHeight) {
-        context.fill(x, y, x + UITheme.Dimensions.SCROLLBAR_WIDTH, y + height, UITheme.Colors.PANEL_BG);
+        if (!isVisible()) return;
 
-        if (isVisible()) {
-            double handleY = getHandleY();
-            int handleColor = (isHovered || isDragging) ? UITheme.Colors.SCROLLBAR_THUMB_HOVER
-                    : UITheme.Colors.SCROLLBAR_THUMB;
-            context.fill(x, (int) handleY, x + UITheme.Dimensions.SCROLLBAR_WIDTH, (int) (handleY + handleHeight),
-                    handleColor);
-        }
+        int w = UITheme.Dimensions.SCROLLBAR_WIDTH;
+        int trackX = x + w / 2 - 1;
+        context.fill(trackX, y, trackX + 2, y + height, UITheme.Colors.SCROLLBAR_BG);
+
+        double handleY = getHandleY();
+        boolean active = isHovered || isDragging;
+        int handleColor = active ? UITheme.Colors.SCROLLBAR_THUMB_HOVER : UITheme.Colors.SCROLLBAR_THUMB;
+        int thumbX1 = active ? x + 1 : trackX - 1;
+        int thumbX2 = active ? x + w - 1 : trackX + 3;
+        context.fill(thumbX1, (int) handleY, thumbX2, (int) (handleY + handleHeight), handleColor);
     }
 
     @Override
@@ -139,7 +143,7 @@ public class ScrollBar implements Renderable {
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!isVisible() || button != 0)
+        if (!isVisible() || button != InputConstants.MOUSE_BUTTON_LEFT)
             return false;
 
         if (isMouseOverHandle((int) mouseX, (int) mouseY)) {
@@ -153,7 +157,7 @@ public class ScrollBar implements Renderable {
     }
 
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && isDragging) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isDragging) {
             isDragging = false;
             return true;
         }

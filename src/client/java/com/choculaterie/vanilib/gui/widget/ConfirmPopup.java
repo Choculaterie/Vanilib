@@ -1,5 +1,7 @@
 package com.choculaterie.vanilib.gui.widget;
 
+import com.choculaterie.vanilib.gui.theme.ButtonStyle;
+import com.choculaterie.vanilib.gui.theme.UIDraw;
 import com.choculaterie.vanilib.gui.theme.UITheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -7,10 +9,10 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class ConfirmPopup implements Renderable, GuiEventListener {
     private static final int POPUP_WIDTH = 400;
@@ -119,6 +121,16 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
         return lines.isEmpty() ? List.of(text) : lines;
     }
 
+    private static boolean isDestructive(String label) {
+        String l = label.toLowerCase();
+        return l.contains("delete") || l.contains("remove") || l.contains("overwrite") || l.contains("discard");
+    }
+
+    public ConfirmPopup setConfirmStyle(ButtonStyle style) {
+        if (confirmButton != null) confirmButton.setStyle(style);
+        return this;
+    }
+
     private void initWidgets() {
         int buttonY = y + popupHeight - UITheme.Dimensions.PADDING - UITheme.Dimensions.BUTTON_HEIGHT;
         int buttonWidth = (POPUP_WIDTH - UITheme.Dimensions.PADDING * 3) / 2;
@@ -140,17 +152,18 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
                 Component.literal(confirmButtonText),
                 button -> onConfirm.run()
         );
+        confirmButton.setStyle(isDestructive(confirmButtonText) ? ButtonStyle.DANGER : ButtonStyle.PRIMARY);
     }
 
     @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         Minecraft client = Minecraft.getInstance();
-        long windowHandle = GLFW.glfwGetCurrentContext();
+        long windowHandle = Minecraft.getInstance().getWindow().getWindow();
 
         if (windowHandle != 0) {
-            boolean enterPressed = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_ENTER) == GLFW.GLFW_PRESS ||
-                                  GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_KP_ENTER) == GLFW.GLFW_PRESS;
-            boolean escapePressed = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_ESCAPE) == GLFW.GLFW_PRESS;
+            boolean enterPressed = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_RETURN) ||
+                                  InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_NUMPADENTER);
+            boolean escapePressed = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_ESCAPE);
 
             if (enterPressed && !wasEnterPressed) {
                 onConfirm.run();
@@ -163,22 +176,9 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
             wasEscapePressed = escapePressed;
         }
 
-        context.fill(0, 0, client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight(), UITheme.Colors.OVERLAY_BG);
-
-        context.fill(x, y, x + POPUP_WIDTH, y + popupHeight, UITheme.Colors.BUTTON_BG_DISABLED);
-
-        context.fill(x, y, x + POPUP_WIDTH, y + UITheme.Dimensions.BORDER_WIDTH, UITheme.Colors.BUTTON_BORDER);
-        context.fill(x, y + popupHeight - UITheme.Dimensions.BORDER_WIDTH, x + POPUP_WIDTH, y + popupHeight, UITheme.Colors.BUTTON_BORDER);
-        context.fill(x, y, x + UITheme.Dimensions.BORDER_WIDTH, y + popupHeight, UITheme.Colors.BUTTON_BORDER);
-        context.fill(x + POPUP_WIDTH - UITheme.Dimensions.BORDER_WIDTH, y, x + POPUP_WIDTH, y + popupHeight, UITheme.Colors.BUTTON_BORDER);
-
-        context.drawCenteredString(
-                client.font,
-                title,
-                x + POPUP_WIDTH / 2,
-                y + UITheme.Dimensions.PADDING,
-                UITheme.Colors.TEXT_PRIMARY
-        );
+        UIDraw.overlay(context);
+        UIDraw.modalFrame(context, x, y, POPUP_WIDTH, popupHeight);
+        UIDraw.modalTitle(context, title, x, y + UITheme.Dimensions.PADDING, POPUP_WIDTH);
 
         int messageAreaY = y + UITheme.Dimensions.PADDING + UITheme.Typography.LINE_HEIGHT + UITheme.Dimensions.PADDING;
         int messageAreaHeight = visibleMessageHeight;
@@ -188,13 +188,7 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
         int messageY = messageAreaY - (int)scrollOffset;
         for (String line : wrappedMessage) {
             if (messageY + UITheme.Typography.LINE_HEIGHT >= messageAreaY && messageY < messageAreaY + messageAreaHeight) {
-                context.drawString(
-                        client.font,
-                        line,
-                        x + UITheme.Dimensions.PADDING,
-                        messageY,
-                        UITheme.Colors.TEXT_TAG
-                );
+                UIDraw.text(context, line, x + UITheme.Dimensions.PADDING, messageY, UITheme.Colors.TEXT_SUBTITLE);
             }
             messageY += UITheme.Typography.LINE_HEIGHT;
         }
@@ -203,7 +197,7 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
 
         if (scrollBar != null && client.getWindow() != null) {
             scrollBar.setScrollPercentage(scrollOffset / Math.max(1, actualMessageHeight - visibleMessageHeight));
-            boolean scrollChanged = scrollBar.updateAndRender(context, mouseX, mouseY, delta, GLFW.glfwGetCurrentContext());
+            boolean scrollChanged = scrollBar.updateAndRender(context, mouseX, mouseY, delta, Minecraft.getInstance().getWindow().getWindow());
 
             if (scrollChanged || scrollBar.isDragging()) {
                 double maxScroll = actualMessageHeight - visibleMessageHeight;
@@ -231,6 +225,7 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
                                   mouseY >= cancelButton.getY() &&
                                   mouseY < cancelButton.getY() + cancelButton.getHeight();
             if (isOverCancel) {
+                UIDraw.playClick();
                 onCancel.run();
                 return true;
             }
@@ -242,6 +237,7 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
                                    mouseY >= confirmButton.getY() &&
                                    mouseY < confirmButton.getY() + confirmButton.getHeight();
             if (isOverConfirm) {
+                UIDraw.playClick();
                 onConfirm.run();
                 return true;
             }

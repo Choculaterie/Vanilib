@@ -1,85 +1,145 @@
 package com.choculaterie.vanilib.gui.widget;
 
+import com.choculaterie.vanilib.gui.theme.ButtonStyle;
+import com.choculaterie.vanilib.gui.theme.UIDraw;
+import com.choculaterie.vanilib.gui.theme.UIIcon;
 import com.choculaterie.vanilib.gui.theme.UITheme;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 
 public class CustomButton extends Button {
-    private boolean renderAsXIcon = false;
+    private static final int ICON_TEXT_GAP = 4;
+    private static final long SUCCESS_MS = 1500;
+    private static final long ERROR_MS = 2500;
 
-    private boolean renderAsDownloadIcon = false;
+    private ButtonStyle style = ButtonStyle.GRAY;
+    private UIIcon icon;
+    private boolean selected = false;
+    private boolean iconAfterText = false;
+    private long flashStart = 0;
+    private long flashDuration = 0;
+    private String flashLabel = "";
+    private ButtonStyle flashStyle = ButtonStyle.SUCCESS;
+    private UIIcon flashIcon = UIIcon.CHECK;
 
     public CustomButton(int x, int y, int width, int height, net.minecraft.network.chat.Component message, Button.OnPress onPress) {
         super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
     }
 
+    @Deprecated
     public void setRenderAsXIcon(boolean renderAsXIcon) {
-        this.renderAsXIcon = renderAsXIcon;
+        if (renderAsXIcon) setIcon(UIIcon.CLOSE);
     }
 
+    @Deprecated
     public void setRenderAsDownloadIcon(boolean renderAsDownloadIcon) {
-        this.renderAsDownloadIcon = renderAsDownloadIcon;
+        if (renderAsDownloadIcon) setIcon(UIIcon.DOWNLOAD);
+    }
+
+    public CustomButton setStyle(ButtonStyle style) {
+        this.style = style;
+        return this;
+    }
+
+    public ButtonStyle getStyle() {
+        return style;
+    }
+
+    public CustomButton setIcon(UIIcon icon) {
+        this.icon = icon;
+        return this;
+    }
+
+    public CustomButton setIconAfterText(boolean iconAfterText) {
+        this.iconAfterText = iconAfterText;
+        return this;
+    }
+
+    public CustomButton setSelected(boolean selected) {
+        this.selected = selected;
+        return this;
+    }
+
+    public CustomButton showSuccess(String label) {
+        return flash(ButtonStyle.SUCCESS, UIIcon.CHECK, label, SUCCESS_MS);
+    }
+
+    public CustomButton showError(String label) {
+        return flash(ButtonStyle.DANGER, UIIcon.ALERT, label, ERROR_MS);
+    }
+
+    public CustomButton clearFlash() {
+        this.flashStart = 0;
+        return this;
+    }
+
+    public boolean isShowingSuccess() {
+        return flashStart > 0 && System.currentTimeMillis() - flashStart < flashDuration;
+    }
+
+    private CustomButton flash(ButtonStyle style, UIIcon icon, String label, long duration) {
+        this.flashStart = System.currentTimeMillis();
+        this.flashDuration = duration;
+        this.flashStyle = style;
+        this.flashIcon = icon;
+        this.flashLabel = label == null ? "" : label;
+        return this;
+    }
+
+    public void press() {
+        if (!this.active) return;
+        UIDraw.playClick();
+        this.onPress.onPress(this);
+    }
+
+    public boolean isSelected() {
+        return selected;
     }
 
     @Override
     protected void renderWidget(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        int bgColor = getBackgroundColor(mouseX, mouseY);
-        drawBackground(context, bgColor);
-        drawBorder(context);
-        drawText(context);
-    }
+        boolean hovered = isPointerOver(mouseX, mouseY);
+        int x1 = getX();
+        int y1 = getY();
+        int x2 = x1 + getWidth();
+        int y2 = y1 + getHeight();
 
-    private int getBackgroundColor(int mouseX, int mouseY) {
-        if (!this.active) {
-            return UITheme.Colors.BUTTON_BG_DISABLED;
+        if (isShowingSuccess()) {
+            UIDraw.button(context, x1, y1, x2, y2, flashStyle, true, false);
+            String label = getWidth() < 40 ? "" : flashLabel;
+            UIDraw.setShadowOverride(UIDraw.darken(flashStyle.fill(true, false), 0.45f));
+            UIDraw.buttonContent(context, x1, y1, getWidth(), getHeight(), flashIcon, label, UITheme.Colors.TEXT_HIGHLIGHT, true);
+            UIDraw.clearShadowOverride();
+            UIDraw.successFlash(context, x1, y1, x2, y2, flashStart);
+            return;
         }
-
-        boolean isHovered = mouseX >= this.getX() && mouseY >= this.getY() &&
-                           mouseX < this.getX() + this.getWidth() && mouseY < this.getY() + this.getHeight();
-
-        return isHovered ? UITheme.Colors.BUTTON_BG_HOVER : UITheme.Colors.BUTTON_BG;
-    }
-
-    private void drawBackground(GuiGraphics context, int color) {
-        context.fill(this.getX(), this.getY(), this.getX() + this.getWidth(),
-                    this.getY() + this.getHeight(), color);
-    }
-
-    private void drawBorder(GuiGraphics context) {
-        int x1 = this.getX();
-        int y1 = this.getY();
-        int x2 = x1 + this.getWidth();
-        int y2 = y1 + this.getHeight();
-        int borderColor = UITheme.Colors.BUTTON_BORDER;
-        int borderWidth = UITheme.Dimensions.BORDER_WIDTH;
-
-        context.fill(x1, y1, x2, y1 + borderWidth, borderColor);
-        context.fill(x1, y2 - borderWidth, x2, y2, borderColor);
-        context.fill(x1, y1, x1 + borderWidth, y2, borderColor);
-        context.fill(x2 - borderWidth, y1, x2, y2, borderColor);
-    }
-
-    private void drawText(GuiGraphics context) {
-        Font tr = Minecraft.getInstance().font;
-        int textColor = this.active ? UITheme.Colors.TEXT_PRIMARY : UITheme.Colors.TEXT_DISABLED;
-
-        String text = getDisplayText();
-
-        int yOffset = this.getMessage().getString().equals("⚙") ? 0 : 1;
-        int centerX = this.getX() + this.getWidth() / 2;
-        int centerY = this.getY() + (this.getHeight() - UITheme.Typography.TEXT_HEIGHT) / 2 + yOffset;
-
-        context.drawCenteredString(tr, text, centerX, centerY, textColor);
-    }
-
-    private String getDisplayText() {
-        if (renderAsXIcon) {
-            return "✕";
-        } else if (renderAsDownloadIcon) {
-            return "💾";
+        if (selected && style == ButtonStyle.GHOST) {
+            context.fill(x1, y1, x2, y2, UITheme.Colors.SURFACE_SELECTED);
         }
-        return this.getMessage().getString();
+        UIDraw.button(context, x1, y1, x2, y2, style, this.active, hovered);
+        drawContent(context, hovered);
+    }
+
+    private boolean isPointerOver(int mouseX, int mouseY) {
+        if (ToastManager.isMouseOverAnyToast()) return false;
+        return mouseX >= getX() && mouseY >= getY()
+                && mouseX < getX() + getWidth() && mouseY < getY() + getHeight();
+    }
+
+    private int contentColor(boolean hovered) {
+        if (!this.active) return UITheme.Colors.TEXT_DISABLED;
+        if (hovered) return UITheme.Colors.TEXT_HIGHLIGHT;
+        return selected ? UITheme.Colors.ACCENT : UITheme.Colors.TEXT_PRIMARY;
+    }
+
+    private void drawContent(GuiGraphics context, boolean hovered) {
+        int color = contentColor(hovered);
+        String label = getMessage().getString();
+
+        String text = label.isBlank() ? "" : label;
+
+        UIDraw.applyButtonShadow(style, this.active, hovered);
+        UIDraw.buttonContent(context, getX(), getY(), getWidth(), getHeight(), icon, text, color, style != ButtonStyle.GHOST, iconAfterText);
+        UIDraw.clearShadowOverride();
     }
 }

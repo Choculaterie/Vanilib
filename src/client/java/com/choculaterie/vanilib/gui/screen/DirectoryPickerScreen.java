@@ -1,22 +1,30 @@
 package com.choculaterie.vanilib.gui.screen;
 
+import com.choculaterie.vanilib.gui.theme.ButtonStyle;
+import com.choculaterie.vanilib.gui.theme.UIDraw;
+import com.choculaterie.vanilib.gui.theme.UIIcon;
+import com.choculaterie.vanilib.gui.theme.UITheme;
 import com.choculaterie.vanilib.gui.widget.CustomButton;
 import com.choculaterie.vanilib.gui.widget.ScrollBar;
 import com.choculaterie.vanilib.gui.widget.ToastManager;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class DirectoryPickerScreen extends Screen {
+	private long lastClickTime = 0;
+	private int lastClickedIndex = -1;
+	private static final long DOUBLE_CLICK_MS = 250;
 	private static final int PADDING = 10;
-	private static final int BUTTON_HEIGHT = 20;
+	private static final int BUTTON_HEIGHT = 21;
 	private static final int ITEM_HEIGHT = 25;
 	private static final int SCROLLBAR_WIDTH = 8;
 	private static final int SCROLLBAR_PADDING = 2;
@@ -30,9 +38,6 @@ public class DirectoryPickerScreen extends Screen {
 	private ScrollBar scrollBar;
 	private int selectedIndex = -1;
 	private ToastManager toastManager;
-	private long lastClickTime = 0;
-	private int lastClickedIndex = -1;
-	private static final long DOUBLE_CLICK_MS = 250;
 
 	public DirectoryPickerScreen(Screen parentScreen, File startDirectory, File baseDirectory, Consumer<String> onPathSelected) {
 		super(Component.literal("Select Directory"));
@@ -84,14 +89,14 @@ public class DirectoryPickerScreen extends Screen {
 
 		int upButtonWidth = isVeryCompact ? 30 : (isCompact ? 45 : 60);
 		int selectButtonWidth = isVeryCompact ? 100 : (isCompact ? 150 : 200);
-		String upLabel = isVeryCompact ? "↑" : "Up ↑";
+		String upLabel = isVeryCompact ? "" : "Up";
 		String selectLabel = isVeryCompact ? "Select" : (isCompact ? "Select Folder" : "Select This Folder");
 
 		this.addRenderableWidget(new CustomButton(PADDING, PADDING, BUTTON_HEIGHT, BUTTON_HEIGHT,
-			Component.literal("←"), button -> onClose()));
+			Component.empty(), button -> onClose()).setIcon(UIIcon.ARROW_LEFT));
 
-		this.addRenderableWidget(new CustomButton(PADDING * 2 + BUTTON_HEIGHT, PADDING, upButtonWidth, BUTTON_HEIGHT,
-			Component.literal(upLabel), button -> goUpDirectory()));
+		this.addRenderableWidget(new CustomButton(PADDING + BUTTON_HEIGHT + UITheme.Dimensions.HEADER_BUTTON_GAP, PADDING, upButtonWidth, BUTTON_HEIGHT,
+			Component.literal(upLabel), button -> goUpDirectory()).setIcon(UIIcon.CHEVRON_UP));
 
 		int listY = getListY();
 		int listHeight = getListHeight();
@@ -99,7 +104,8 @@ public class DirectoryPickerScreen extends Screen {
 		int selectButtonY = listBottom + (this.height - listBottom - BUTTON_HEIGHT) / 2;
 
 		this.addRenderableWidget(new CustomButton(this.width / 2 - selectButtonWidth / 2, selectButtonY,
-			selectButtonWidth, BUTTON_HEIGHT, Component.literal(selectLabel), button -> selectCurrentDirectory()));
+			selectButtonWidth, BUTTON_HEIGHT, Component.literal(selectLabel), button -> selectCurrentDirectory())
+			.setStyle(ButtonStyle.PRIMARY));
 
 		scrollBar = new ScrollBar(this.width - PADDING - SCROLLBAR_WIDTH, listY, listHeight);
 		scrollBar.setScrollData(directories.size() * ITEM_HEIGHT, listHeight);
@@ -177,21 +183,28 @@ public class DirectoryPickerScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-		context.fill(0, 0, this.width, this.height, 0xFF202020);
+	public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+		context.fill(0, 0, this.width, this.height, UITheme.Colors.BACKGROUND);
+	}
 
+	@Override
+	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta);
 
 		String currentPath = currentDirectory != null ? currentDirectory.getAbsolutePath() : "";
-		context.drawString(this.font, "Current: " + currentPath, PADDING, PADDING * 3 + BUTTON_HEIGHT, 0xFFFFFFFF);
+		UIDraw.text(context, "Current:", PADDING, PADDING * 3 + BUTTON_HEIGHT, UITheme.Colors.TEXT_MUTED);
+		int pathX = PADDING + this.font.width("Current: ");
+		UIDraw.text(context, UIDraw.ellipsize(currentPath, this.width - pathX - PADDING), pathX, PADDING * 3 + BUTTON_HEIGHT, UITheme.Colors.TEXT_PRIMARY);
 
 		int listY = getListY();
 		int listHeight = getListHeight();
 		int maxVisibleItems = getMaxVisibleItems();
 		int listRightEdge = getListRightEdge();
+		boolean scrollBarShowing = scrollBar != null && scrollBar.isVisible();
+		int panelRight = scrollBarShowing ? listRightEdge : this.width - PADDING;
 
-		context.fill(PADDING, listY, listRightEdge, listY + listHeight, 0xFF151515);
-		context.enableScissor(PADDING, listY, listRightEdge, listY + listHeight);
+		UIDraw.panel(context, PADDING, listY, panelRight, listY + listHeight, UITheme.Colors.FIELD_BG, UITheme.Colors.FIELD_BORDER);
+		context.enableScissor(PADDING, listY, panelRight, listY + listHeight);
 
 		for (int i = scrollOffset; i < Math.min(directories.size(), scrollOffset + maxVisibleItems); i++) {
 			File dir = directories.get(i);
@@ -200,15 +213,24 @@ public class DirectoryPickerScreen extends Screen {
 			boolean isHovered = mouseX >= PADDING && mouseX < listRightEdge && mouseY >= itemY && mouseY < itemY + ITEM_HEIGHT;
 			boolean isSelected = i == selectedIndex;
 
-			int bgColor = isSelected ? 0xFF404040 : (isHovered ? 0xFF2A2A2A : 0xFF1A1A1A);
-			context.fill(PADDING + 2, itemY + 2, listRightEdge - 2, itemY + ITEM_HEIGHT - 2, bgColor);
-			context.drawString(this.font, "📁 " + dir.getName(), PADDING + 5, itemY + 8, 0xFFFFFFFF);
+			int rowX1 = PADDING + 1;
+			int rowX2 = panelRight - 1;
+			if (isSelected) {
+				context.fill(rowX1, itemY, rowX2, itemY + ITEM_HEIGHT, UITheme.Colors.SURFACE_SELECTED);
+				context.fill(rowX1, itemY, rowX1 + 2, itemY + ITEM_HEIGHT, UITheme.Colors.ACCENT);
+			} else if (isHovered) {
+				context.fill(rowX1, itemY, rowX2, itemY + ITEM_HEIGHT, UITheme.Colors.SURFACE_HOVER);
+			}
+			int rowColor = isSelected ? UITheme.Colors.TEXT_HIGHLIGHT : (isHovered ? UITheme.Colors.TEXT_PRIMARY : UITheme.Colors.TEXT_SUBTITLE);
+			int rowTextY = itemY + (ITEM_HEIGHT - UITheme.Typography.CAP_HEIGHT) / 2;
+			UIIcon.FOLDER.drawOnText(context, PADDING + 7, rowTextY, isSelected ? UITheme.Colors.ACCENT : UITheme.Colors.TEXT_MUTED);
+			UIDraw.text(context, UIDraw.ellipsize(dir.getName(), rowX2 - PADDING - 30), PADDING + 7 + UIIcon.SIZE + 4, rowTextY, rowColor);
 		}
 
 		context.disableScissor();
 
 		if (scrollBar != null && scrollBar.isVisible() && this.minecraft != null) {
-			boolean scrollChanged = scrollBar.updateAndRender(context, mouseX, mouseY, delta, GLFW.glfwGetCurrentContext());
+			boolean scrollChanged = scrollBar.updateAndRender(context, mouseX, mouseY, delta, Minecraft.getInstance().getWindow().getWindow());
 			if (scrollChanged) {
 				int maxScroll = getMaxScroll();
 				scrollOffset = (int) (scrollBar.getScrollPercentage() * maxScroll);
@@ -232,12 +254,11 @@ public class DirectoryPickerScreen extends Screen {
 
 		if (mouseX >= PADDING && mouseX < listRightEdge && mouseY >= listY && mouseY < listY + listHeight) {
 			int clickedIndex = scrollOffset + (int) ((mouseY - listY) / ITEM_HEIGHT);
-			if (clickedIndex >= 0 && clickedIndex < directories.size() && button == 0) {
-				long now = System.currentTimeMillis();
+			if (clickedIndex >= 0 && clickedIndex < directories.size() && button == InputConstants.MOUSE_BUTTON_LEFT) {
+				long now = net.minecraft.Util.getMillis();
 				boolean doubled = clickedIndex == lastClickedIndex && now - lastClickTime <= DOUBLE_CLICK_MS;
 				lastClickedIndex = clickedIndex;
 				lastClickTime = now;
-
 				if (clickedIndex == selectedIndex && doubled) {
 					currentDirectory = directories.get(clickedIndex);
 					loadDirectories();

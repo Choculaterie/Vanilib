@@ -1,5 +1,7 @@
 package com.choculaterie.vanilib.gui.widget;
 
+import com.choculaterie.vanilib.gui.theme.UIDraw;
+
 import com.choculaterie.vanilib.gui.theme.UITheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,6 +13,8 @@ import java.util.List;
 public class ToastManager {
 	private final List<Toast> toasts = new ArrayList<>();
 	private final Minecraft client;
+
+	private static boolean mouseOverAnyToast = false;
 
 	private static final int TOP_PADDING   = UITheme.Dimensions.PADDING;
 	private static final int TOAST_MIN_HEIGHT = 70;
@@ -40,7 +44,7 @@ public class ToastManager {
 	}
 
 	public void showError(String message) {
-		showToast(message, Toast.Type.ERROR);
+		showToast(message, Toast.Type.ERROR, true, message);
 	}
 
 	public void showError(String message, String fullErrorText) {
@@ -57,10 +61,12 @@ public class ToastManager {
 
 	public void render(GuiGraphics context, float delta, int mouseX, int mouseY) {
 		if (toasts.isEmpty()) {
+			mouseOverAnyToast = false;
 			return;
 		}
 
 		Toast.updateMousePosition(mouseX, mouseY);
+		mouseOverAnyToast = isMouseOverToast(mouseX, mouseY);
 
 		Iterator<Toast> iterator = toasts.iterator();
 		boolean toastRemoved = false;
@@ -86,6 +92,10 @@ public class ToastManager {
 
 	public boolean hasToasts() {
 		return !toasts.isEmpty();
+	}
+
+	public static boolean isMouseOverAnyToast() {
+		return mouseOverAnyToast;
 	}
 
 	public boolean isMouseOverToast(double mouseX, double mouseY) {
@@ -136,6 +146,7 @@ public class ToastManager {
 
 	private boolean handleCloseButton(Toast toast, double mouseX, double mouseY) {
 		if (toast.isCloseButtonClicked(mouseX, mouseY)) {
+			UIDraw.playClick();
 			toast.dismiss();
 			return true;
 		}
@@ -144,10 +155,11 @@ public class ToastManager {
 
 	private boolean handleCopyButton(Toast toast, double mouseX, double mouseY) {
 		if (toast.isCopyButtonClicked(mouseX, mouseY)) {
+			UIDraw.playClick();
 			String textToCopy = toast.getCopyText();
 			if (client.keyboardHandler != null) {
 				client.keyboardHandler.setClipboard(textToCopy);
-				showSuccess("Error copied to clipboard!");
+				toast.markCopied();
 				return true;
 			}
 		}

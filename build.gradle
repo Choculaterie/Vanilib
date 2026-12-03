@@ -98,7 +98,8 @@ publishing {
 		mavenJava(MavenPublication) {
 			groupId = project.maven_group
 			artifactId = project.archives_base_name
-			version = project.version
+			// "+<mc>" so this line's build sits next to the 26.x build of the same version in mavenLocal
+			version = "${project.version}+${project.minecraft_version}"
 			from components.java
 		}
 	}

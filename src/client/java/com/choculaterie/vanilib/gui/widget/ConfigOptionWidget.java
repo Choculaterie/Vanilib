@@ -4,6 +4,8 @@ import com.choculaterie.vanilib.config.BooleanConfig;
 import com.choculaterie.vanilib.config.ConfigOption;
 import com.choculaterie.vanilib.config.ConfigType;
 import com.choculaterie.vanilib.config.OptionListConfig;
+import com.choculaterie.vanilib.gui.theme.UIDraw;
+import com.choculaterie.vanilib.gui.theme.UIIcon;
 import com.choculaterie.vanilib.gui.theme.UITheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,6 +16,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class ConfigOptionWidget implements Renderable, GuiEventListener {
 	private static final double LABEL_WIDTH_RATIO = 0.5;
@@ -48,10 +51,11 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 		buildControl();
 
 		this.resetButton = new CustomButton(x + width - RESET_BUTTON_WIDTH, y, RESET_BUTTON_WIDTH, height,
-			Component.literal("↺"), b -> {
+			Component.empty(), b -> {
 				config.resetToDefault();
 				syncControlsFromValue();
 			});
+		this.resetButton.setIcon(UIIcon.REFRESH);
 	}
 
 	private void buildControl() {
@@ -92,11 +96,12 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 					dropdownWidget.open();
 				}
 			});
+		dropdownHeaderButton.setIcon(UIIcon.CHEVRON_DOWN).setIconAfterText(true);
 		updateOptionListHeader(optionList);
 	}
 
 	private <E> void updateOptionListHeader(OptionListConfig<E> optionList) {
-		dropdownHeaderButton.setMessage(Component.literal(optionList.getDisplayName(optionList.getValue()) + " ▼"));
+		dropdownHeaderButton.setMessage(Component.literal(optionList.getDisplayName(optionList.getValue())));
 	}
 
 	private void syncControlsFromValue() {
@@ -136,8 +141,8 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 
 	@Override
 	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-		int textY = y + (height - UITheme.Typography.TEXT_HEIGHT) / 2;
-		context.drawString(client.font, config.getName(), x, textY, UITheme.Colors.TEXT_PRIMARY);
+		int textY = y + (height - UITheme.Typography.CAP_HEIGHT) / 2;
+		UIDraw.text(context, config.getName(), x, textY, UITheme.Colors.TEXT_PRIMARY);
 
 		switch (config.getType()) {
 			case BOOLEAN -> toggleButton.render(context, mouseX, mouseY, delta);
@@ -155,7 +160,7 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 	}
 
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		if (button != 0) {
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) {
 			return false;
 		}
 
@@ -164,6 +169,7 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 				return true;
 			}
 			if (isInside(dropdownHeaderButton, mouseX, mouseY)) {
+			    UIDraw.playClick();
 				if (dropdownWidget.isOpen()) {
 					dropdownWidget.onClose();
 				} else {
@@ -173,6 +179,7 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 			}
 		} else if (config.getType() == ConfigType.BOOLEAN) {
 			if (isInside(toggleButton, mouseX, mouseY)) {
+			    UIDraw.playClick();
 				((BooleanConfig) config).toggle();
 				toggleButton.setToggled(((BooleanConfig) config).getValue());
 				return true;
@@ -186,6 +193,8 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 		}
 
 		if (resetButton.visible && isInside(resetButton, mouseX, mouseY)) {
+
+		    UIDraw.playClick();
 			config.resetToDefault();
 			syncControlsFromValue();
 			return true;

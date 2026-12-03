@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class CardListWidget<T> implements Renderable, GuiEventListener {
 	private static final int ENTRY_SPACING = 2;
@@ -92,13 +93,15 @@ public class CardListWidget<T> implements Renderable, GuiEventListener {
 		int offsetY = (int) scrollAmount;
 		int currentY = 0;
 		int entryWidth = getEntryWidth();
+		boolean pointerInside = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+		int entryMouseY = pointerInside ? mouseY : Integer.MIN_VALUE / 2;
 		for (CardEntryWidget<T> entry : entries) {
 			int entryY = y + currentY - offsetY;
 			if (isEntryVisible(entryY, entry.getHeight())) {
 				entry.setX(x);
 				entry.setY(entryY);
 				entry.setWidth(entryWidth);
-				entry.render(context, mouseX, mouseY, delta);
+				entry.render(context, mouseX, entryMouseY, delta);
 			}
 			currentY += entry.getHeight() + ENTRY_SPACING;
 		}
@@ -113,7 +116,7 @@ public class CardListWidget<T> implements Renderable, GuiEventListener {
 		if (scrollBar.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
-		if (button != 0 || !isMouseOver(mouseX, mouseY)) {
+		if (button != InputConstants.MOUSE_BUTTON_LEFT || !isMouseOver(mouseX, mouseY)) {
 			return false;
 		}
 

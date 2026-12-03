@@ -1,5 +1,8 @@
 package com.choculaterie.vanilib.gui.widget;
 
+import com.choculaterie.vanilib.gui.theme.ButtonStyle;
+import com.choculaterie.vanilib.gui.theme.UIDraw;
+import com.choculaterie.vanilib.gui.theme.UIIcon;
 import com.choculaterie.vanilib.gui.theme.UITheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -8,11 +11,11 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class TextInputPopup implements Renderable, GuiEventListener {
     private static final int POPUP_WIDTH = 300;
@@ -91,6 +94,7 @@ public class TextInputPopup implements Renderable, GuiEventListener {
                 Component.literal(confirmButtonText),
                 button -> handleConfirm()
         );
+        confirmButton.setStyle(ButtonStyle.PRIMARY);
     }
 
     public void setErrorMessage(String error) {
@@ -203,10 +207,10 @@ public class TextInputPopup implements Renderable, GuiEventListener {
     }
 
     private void handleEscapeKey() {
-        long windowHandle = GLFW.glfwGetCurrentContext();
+        long windowHandle = Minecraft.getInstance().getWindow().getWindow();
 
         if (windowHandle != 0) {
-            boolean escapePressed = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_ESCAPE) == GLFW.GLFW_PRESS;
+            boolean escapePressed = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_ESCAPE);
 
             if (escapePressed && !wasEscapePressed) {
                 onCancel.run();
@@ -217,25 +221,15 @@ public class TextInputPopup implements Renderable, GuiEventListener {
     }
 
     private void drawOverlay(GuiGraphics context, Minecraft client) {
-        context.fill(0, 0, client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight(), UITheme.Colors.OVERLAY_BG);
+        UIDraw.overlay(context);
     }
 
     private void drawPopupBackground(GuiGraphics context) {
-        context.fill(x, y, x + POPUP_WIDTH, y + POPUP_HEIGHT, UITheme.Colors.BUTTON_BG_DISABLED);
-        context.fill(x, y, x + POPUP_WIDTH, y + UITheme.Dimensions.BORDER_WIDTH, UITheme.Colors.BUTTON_BORDER);
-        context.fill(x, y + POPUP_HEIGHT - UITheme.Dimensions.BORDER_WIDTH, x + POPUP_WIDTH, y + POPUP_HEIGHT, UITheme.Colors.BUTTON_BORDER);
-        context.fill(x, y, x + UITheme.Dimensions.BORDER_WIDTH, y + POPUP_HEIGHT, UITheme.Colors.BUTTON_BORDER);
-        context.fill(x + POPUP_WIDTH - UITheme.Dimensions.BORDER_WIDTH, y, x + POPUP_WIDTH, y + POPUP_HEIGHT, UITheme.Colors.BUTTON_BORDER);
+        UIDraw.modalFrame(context, x, y, POPUP_WIDTH, POPUP_HEIGHT);
     }
 
     private void drawTitle(GuiGraphics context, Minecraft client) {
-        context.drawCenteredString(
-                client.font,
-                title,
-                x + POPUP_WIDTH / 2,
-                y + UITheme.Dimensions.PADDING,
-                UITheme.Colors.TEXT_PRIMARY
-        );
+        UIDraw.modalTitle(context, title, x, y + UITheme.Dimensions.PADDING, POPUP_WIDTH);
     }
 
     private void drawErrorMessage(GuiGraphics context, Minecraft client) {
@@ -243,13 +237,7 @@ public class TextInputPopup implements Renderable, GuiEventListener {
         int errorY = y + UITheme.Dimensions.PADDING * 3 + 25;
 
         for (String line : wrappedError) {
-            context.drawCenteredString(
-                    client.font,
-                    line,
-                    x + POPUP_WIDTH / 2,
-                    errorY,
-                    UITheme.Colors.ERROR_TEXT
-            );
+            UIDraw.centeredText(context, line, x + POPUP_WIDTH / 2, errorY, UITheme.Colors.ERROR_TEXT);
             errorY += UITheme.Typography.LINE_HEIGHT - 2;
         }
     }
@@ -266,11 +254,15 @@ public class TextInputPopup implements Renderable, GuiEventListener {
         }
 
         if (isMouseOverWidget(cancelButton, mouseX, mouseY)) {
+
+            UIDraw.playClick();
             onCancel.run();
             return true;
         }
 
         if (isMouseOverWidget(confirmButton, mouseX, mouseY)) {
+
+            UIDraw.playClick();
             handleConfirm();
             return true;
         }

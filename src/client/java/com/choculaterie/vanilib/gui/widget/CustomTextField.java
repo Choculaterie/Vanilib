@@ -1,18 +1,24 @@
 package com.choculaterie.vanilib.gui.widget;
 
+import com.choculaterie.vanilib.gui.theme.UIDraw;
+import com.choculaterie.vanilib.gui.theme.UIIcon;
 import com.choculaterie.vanilib.gui.theme.UITheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.choculaterie.vanilib.util.MouseState;
 
 public class CustomTextField extends EditBox {
 	private static final long KEY_INITIAL_DELAY = 400;
 
 	private static final long KEY_REPEAT_DELAY = 50;
 
-	private static final int TEXT_PADDING = 4;
+	private static final int TEXT_PADDING = 5;
+	private static final int ICON_GAP = 4;
+
+	private UIIcon leadingIcon;
 
 	private static final long CURSOR_BLINK_MS = 500;
 
@@ -28,9 +34,6 @@ public class CustomTextField extends EditBox {
 	private boolean wasClearButtonMouseDown = false;
 
 	private static CustomTextField activeField = null;
-	private static boolean callbackInstalled = false;
-	private static long installedWindowHandle = 0;
-	private static org.lwjgl.glfw.GLFWCharCallback savedMinecraftCallback = null;
 
 	private final KeyRepeatState backspaceState = new KeyRepeatState();
 	private final KeyRepeatState deleteState    = new KeyRepeatState();
@@ -93,10 +96,18 @@ public class CustomTextField extends EditBox {
 		super.setFocused(focused);
 		if (focused) {
 			activeField = this;
-			installCharCallback();
 		} else if (activeField == this) {
 			activeField = null;
 		}
+	}
+
+	public CustomTextField setIcon(UIIcon icon) {
+		this.leadingIcon = icon;
+		return this;
+	}
+
+	private int leftPadding() {
+		return TEXT_PADDING + (leadingIcon != null ? UIIcon.SIZE + ICON_GAP : 0);
 	}
 
 	public void setPlaceholder(Component placeholder) {
@@ -105,18 +116,23 @@ public class CustomTextField extends EditBox {
 
 	public static void restoreMinecraftCharCallback() {
 		activeField = null;
-		if (!callbackInstalled)
-			return;
-		long windowHandle = GLFW.glfwGetCurrentContext();
-		if (windowHandle != 0) {
-			GLFW.glfwSetCharCallback(windowHandle, savedMinecraftCallback);
+	}
+
+	public static boolean routeCharTyped(int codepoint) {
+		if (activeField == null || !activeField.isFocused()) {
+			return false;
 		}
-		callbackInstalled = false;
-		savedMinecraftCallback = null;
+		activeField.onCharTyped(codepoint);
+		return true;
 	}
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		return this.isFocused();
+	}
+
+	@Override
+	public boolean charTyped(char codePoint, int modifiers) {
 		return this.isFocused();
 	}
 
@@ -126,46 +142,30 @@ public class CustomTextField extends EditBox {
 		handleKeyboardInput();
 
 		drawBackground(context);
-		drawBorder(context);
+		drawBorder(context, mouseX, mouseY);
 		drawTextContent(context, mouseX, mouseY);
 		drawClearButton(context, mouseX, mouseY);
 	}
 
-	private void installCharCallback() {
-		long windowHandle = GLFW.glfwGetCurrentContext();
-		if (windowHandle != 0 && (!callbackInstalled || installedWindowHandle != windowHandle)) {
-			org.lwjgl.glfw.GLFWCharCallback prev = GLFW.glfwSetCharCallback(windowHandle, (window, codepoint) -> {
-				if (activeField != null && activeField.isFocused()) {
-					activeField.onCharTyped((char) codepoint);
-				}
-			});
-			if (savedMinecraftCallback == null) {
-				savedMinecraftCallback = prev;
-			}
-			callbackInstalled = true;
-			installedWindowHandle = windowHandle;
-		}
-	}
-
-	private void onCharTyped(char c) {
-		if (c < 32) {
+	private void onCharTyped(int codepoint) {
+		if (codepoint < 32) {
 			return;
 		}
 
-		this.insertText(String.valueOf(c));
+		this.insertText(Character.toString(codepoint));
 		if (onChanged != null) {
 			onChanged.run();
 		}
 	}
 
 	private void handleMouseInput(int mouseX, int mouseY) {
-		long windowHandle = GLFW.glfwGetCurrentContext();
+		long windowHandle = Minecraft.getInstance().getWindow().getWindow();
 		if (windowHandle == 0) {
 			wasClearButtonMouseDown = false;
 			return;
 		}
 
-		boolean isMouseDown = GLFW.glfwGetMouseButton(windowHandle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+		boolean isMouseDown = MouseState.isLeftDown();
 
 		if (!this.getValue().isEmpty() && isMouseDown && !wasClearButtonMouseDown
 				&& isOverClearButton(mouseX, mouseY)) {
@@ -176,13 +176,23 @@ public class CustomTextField extends EditBox {
 			if (onClearPressed != null) {
 				onClearPressed.run();
 			}
+		} else if (isMouseDown && !wasClearButtonMouseDown && this.isFocused() && isOverTextArea(mouseX, mouseY)) {
+			int relativeX = mouseX - (this.getX() + leftPadding());
+			int index = client.font.plainSubstrByWidth(this.getValue(), Math.max(0, relativeX)).length();
+			this.moveCursorTo(index, false);
 		}
 
 		wasClearButtonMouseDown = isMouseDown;
 	}
 
+	private boolean isOverTextArea(int mouseX, int mouseY) {
+		return mouseX >= this.getX() && mouseX < this.getX() + this.getWidth()
+				&& mouseY >= this.getY() && mouseY < this.getY() + this.getHeight()
+				&& !isOverClearButton(mouseX, mouseY);
+	}
+
 	private void handleKeyboardInput() {
-		long windowHandle = GLFW.glfwGetCurrentContext();
+		long windowHandle = Minecraft.getInstance().getWindow().getWindow();
 		if (windowHandle == 0)
 			return;
 
@@ -194,8 +204,8 @@ public class CustomTextField extends EditBox {
 	}
 
 	private void handleEnterKey(long windowHandle) {
-		boolean isEnterDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_ENTER) == GLFW.GLFW_PRESS ||
-				GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_KP_ENTER) == GLFW.GLFW_PRESS;
+		boolean isEnterDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_RETURN) ||
+				InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_NUMPADENTER);
 
 		if (this.isFocused() && onEnterPressed != null && isEnterDown && !wasEnterDown) {
 			onEnterPressed.run();
@@ -209,12 +219,12 @@ public class CustomTextField extends EditBox {
 		String currentText = this.getValue();
 		int cursorPos = this.getCursorPosition();
 
-		boolean isCtrlDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS ||
-				GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
+		boolean isCtrlDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_LCONTROL) ||
+				InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_RCONTROL);
 
-		boolean isVDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_V) == GLFW.GLFW_PRESS;
+		boolean isVDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_V);
 		if (isCtrlDown && isVDown && !wasCtrlVDown) {
-			String clipboard = GLFW.glfwGetClipboardString(windowHandle);
+			String clipboard = client.keyboardHandler.getClipboard();
 			if (clipboard != null && !clipboard.isEmpty()) {
 				this.insertText(clipboard);
 				if (onChanged != null) {
@@ -224,14 +234,14 @@ public class CustomTextField extends EditBox {
 		}
 		wasCtrlVDown = isCtrlDown && isVDown;
 
-		boolean isADown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS;
+		boolean isADown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_A);
 		if (isCtrlDown && isADown && !wasCtrlADown) {
 			this.moveCursorToEnd(false);
 			this.setHighlightPos(0);
 		}
 		wasCtrlADown = isCtrlDown && isADown;
 
-		boolean isBackspaceDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_BACKSPACE) == GLFW.GLFW_PRESS;
+		boolean isBackspaceDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_BACKSPACE);
 		boolean hasSelection = !this.getHighlighted().isEmpty();
 		if (backspaceState.shouldTrigger(currentTime, isBackspaceDown) && (cursorPos > 0 || hasSelection)) {
 			this.deleteChars(-1);
@@ -240,7 +250,7 @@ public class CustomTextField extends EditBox {
 			}
 		}
 
-		boolean isDeleteDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_DELETE) == GLFW.GLFW_PRESS;
+		boolean isDeleteDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_DELETE);
 		if (deleteState.shouldTrigger(currentTime, isDeleteDown) && (cursorPos < currentText.length() || hasSelection)) {
 			this.deleteChars(1);
 			if (onChanged != null) {
@@ -248,59 +258,67 @@ public class CustomTextField extends EditBox {
 			}
 		}
 
-		boolean isLeftDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
+		boolean isLeftDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_LEFT);
 		if (leftState.shouldTrigger(currentTime, isLeftDown) && cursorPos > 0) {
 			this.moveCursorTo(cursorPos - 1, false);
 		}
 
-		boolean isRightDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
+		boolean isRightDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_RIGHT);
 		if (rightState.shouldTrigger(currentTime, isRightDown) && cursorPos < currentText.length()) {
 			this.moveCursorTo(cursorPos + 1, false);
 		}
 
-		boolean isHomeDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_HOME) == GLFW.GLFW_PRESS;
+		boolean isHomeDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_HOME);
 		if (isHomeDown && !wasHomePressed) {
 			this.moveCursorToStart(false);
 		}
 		wasHomePressed = isHomeDown;
 
-		boolean isEndDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_END) == GLFW.GLFW_PRESS;
+		boolean isEndDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_END);
 		if (isEndDown && !wasEndPressed) {
 			this.moveCursorToEnd(false);
 		}
 		wasEndPressed = isEndDown;
 
-		boolean isEscapeDown = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_ESCAPE) == GLFW.GLFW_PRESS;
+		boolean isEscapeDown = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_ESCAPE);
 		if (isEscapeDown) {
 			this.setFocused(false);
 		}
 	}
 
 	private void drawBackground(GuiGraphics context) {
-		context.fill(this.getX(), this.getY(),
-				this.getX() + this.getWidth(), this.getY() + this.getHeight(),
-				UITheme.Colors.FIELD_BG);
+		int x1 = this.getX();
+		int y1 = this.getY();
+		int x2 = x1 + this.getWidth();
+		int y2 = y1 + this.getHeight();
+		context.fill(x1, y1, x2, y2, UITheme.Colors.FIELD_BG);
+		context.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, UIDraw.withAlpha(UITheme.Colors.OUTLINE, 0x90));
 	}
 
-	private void drawBorder(GuiGraphics context) {
-		int borderColor = this.isFocused() ? UITheme.Colors.FIELD_BORDER_FOCUSED : UITheme.Colors.FIELD_BORDER;
-		int borderWidth = UITheme.Dimensions.BORDER_WIDTH;
-		int x = this.getX();
-		int y = this.getY();
-		int width  = this.getWidth();
-		int height = this.getHeight();
+	private void drawBorder(GuiGraphics context, int mouseX, int mouseY) {
+		boolean hovered = mouseX >= this.getX() && mouseY >= this.getY()
+				&& mouseX < this.getX() + this.getWidth() && mouseY < this.getY() + this.getHeight();
+		int borderColor;
+		if (this.isFocused()) {
+			borderColor = UITheme.Colors.FIELD_BORDER_FOCUSED;
+		} else if (hovered) {
+			borderColor = UITheme.Colors.SCROLLBAR_THUMB_HOVER;
+		} else {
+			borderColor = UITheme.Colors.FIELD_BORDER;
+		}
+		UIDraw.outline(context, this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), borderColor);
 
-		context.fill(x, y, x + width, y + borderWidth, borderColor);
-		context.fill(x, y + height - borderWidth, x + width, y + height, borderColor);
-		context.fill(x, y, x + borderWidth, y + height, borderColor);
-		context.fill(x + width - borderWidth, y, x + width, y + height, borderColor);
+		if (leadingIcon != null) {
+			int iconColor = this.isFocused() ? UITheme.Colors.ACCENT : UITheme.Colors.TEXT_MUTED;
+			leadingIcon.drawOnText(context, this.getX() + TEXT_PADDING, UIDraw.flatContentY(this.getY(), this.getHeight()), iconColor);
+		}
 	}
 
 	private void drawTextContent(GuiGraphics context, int mouseX, int mouseY) {
-		int textY = this.getY() + (this.getHeight() - UITheme.Typography.TEXT_HEIGHT) / 2;
-		int textX = this.getX() + TEXT_PADDING;
+		int textY = this.getY() + (this.getHeight() - UITheme.Typography.CAP_HEIGHT) / 2;
+		int textX = this.getX() + leftPadding();
 
-		int maxTextWidth = this.getWidth() - TEXT_PADDING * 2 - (this.getValue().isEmpty() ? 0 : CLEAR_BUTTON_SIZE + 4);
+		int maxTextWidth = this.getWidth() - leftPadding() - TEXT_PADDING - (this.getValue().isEmpty() ? 0 : CLEAR_BUTTON_SIZE + 4);
 
 		String text = this.getValue();
 		if (text.isEmpty() && !this.isFocused()) {
@@ -312,7 +330,7 @@ public class CustomTextField extends EditBox {
 
 	private void drawPlaceholder(GuiGraphics context, int x, int y) {
 		if (placeholderText != null) {
-			context.drawString(client.font, placeholderText, x, y, UITheme.Colors.TEXT_MUTED);
+			context.drawString(client.font, placeholderText, x, y, UITheme.Colors.TEXT_MUTED, false);
 		}
 	}
 
@@ -323,7 +341,7 @@ public class CustomTextField extends EditBox {
 		if (this.isFocused() && !this.getHighlighted().isEmpty()) {
 			drawSelectionHighlight(context, text, textX, textY);
 		}
-		context.drawString(client.font, text, textX, textY, color);
+		UIDraw.text(context, text, textX, textY, color);
 		context.disableScissor();
 
 		if (this.isFocused() && this.isActive()) {
@@ -342,7 +360,7 @@ public class CustomTextField extends EditBox {
 			String beforeCursor = text.substring(0, Math.min(cursorPos, text.length()));
 			int cursorX = textX + client.font.width(beforeCursor);
 			context.fill(cursorX, textY - 1, cursorX + UITheme.Dimensions.BORDER_WIDTH, textY + 9,
-					UITheme.Colors.TEXT_PRIMARY);
+					UITheme.Colors.ACCENT_HOVER);
 		}
 	}
 
@@ -353,13 +371,8 @@ public class CustomTextField extends EditBox {
 		int clearX = this.getX() + this.getWidth() - CLEAR_BUTTON_SIZE - 4;
 		int clearY = this.getY() + (this.getHeight() - CLEAR_BUTTON_SIZE) / 2;
 		boolean isHovered = isOverClearButton(mouseX, mouseY);
-		int clearColor = isHovered ? UITheme.Colors.TEXT_PRIMARY : UITheme.Colors.TEXT_MUTED;
-
-		String xSymbol = "✕";
-		int xWidth = client.font.width(xSymbol);
-		int xX = clearX + (CLEAR_BUTTON_SIZE - xWidth) / 2;
-		int xY = clearY + (CLEAR_BUTTON_SIZE - UITheme.Typography.TEXT_HEIGHT) / 2;
-		context.drawString(client.font, xSymbol, xX, xY, clearColor);
+		int clearColor = isHovered ? UITheme.Colors.TEXT_HIGHLIGHT : UITheme.Colors.TEXT_MUTED;
+		UIIcon.CLOSE.drawOnText(context, clearX + (CLEAR_BUTTON_SIZE - UIIcon.SIZE) / 2, UIDraw.flatContentY(this.getY(), this.getHeight()), clearColor);
 	}
 
 	private boolean isOverClearButton(int mouseX, int mouseY) {
