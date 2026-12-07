@@ -82,7 +82,7 @@ public class Toast {
         float fadeProgress  = calculateFadeProgress(elapsed, displayDuration);
         int alpha = (int) (255 * fadeProgress);
 
-        if (alpha <= 0) {
+        if (alpha < 4) {
             return true;
         }
 
