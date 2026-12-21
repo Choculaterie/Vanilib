@@ -180,10 +180,13 @@ public class DirectoryPickerScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
+		float delta = context.partialTicks();
 		context.fill(0, 0, this.width, this.height, UITheme.Colors.BACKGROUND);
 
-		super.extractRenderState(context, mouseX, mouseY, delta);
+		super.extractRenderState(context);
 
 		String currentPath = currentDirectory != null ? currentDirectory.getAbsolutePath() : "";
 		UIDraw.text(context, "Current:", PADDING, PADDING * 3 + BUTTON_HEIGHT, UITheme.Colors.TEXT_MUTED);

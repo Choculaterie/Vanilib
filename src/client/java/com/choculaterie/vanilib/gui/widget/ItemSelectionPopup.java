@@ -127,11 +127,14 @@ public class ItemSelectionPopup<T> implements Renderable {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
+		float delta = context.partialTicks();
 		UIDraw.overlay(context);
 		UIDraw.modalFrame(context, x, y, width, height);
 		UIDraw.modalTitle(context, title, x, y + UITheme.Dimensions.PADDING, width);
-		searchField.extractRenderState(context, mouseX, mouseY, delta);
+		searchField.extractRenderState(context);
 
 		int listY = getListY();
 		int listHeight = getListHeight();
@@ -168,8 +171,8 @@ public class ItemSelectionPopup<T> implements Renderable {
 		}
 
 		selectButton.active = selectedIndex >= 0;
-		cancelButton.extractRenderState(context, mouseX, mouseY, delta);
-		selectButton.extractRenderState(context, mouseX, mouseY, delta);
+		cancelButton.extractRenderState(context);
+		selectButton.extractRenderState(context);
 	}
 
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {

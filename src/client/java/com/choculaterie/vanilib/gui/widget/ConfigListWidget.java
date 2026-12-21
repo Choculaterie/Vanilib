@@ -106,19 +106,22 @@ public class ConfigListWidget implements Renderable, GuiEventListener {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-		searchField.extractRenderState(context, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
+		float delta = context.partialTicks();
+		searchField.extractRenderState(context);
 
 		context.enableScissor(x, getListY(), x + width, getListY() + getListHeight());
 		for (ConfigOptionWidget row : visibleRows) {
 			if (isRowVisible(row)) {
-				row.extractRenderState(context, mouseX, mouseY, delta);
+				row.extractRenderState(context);
 			}
 		}
 		context.disableScissor();
 
 		if (scrollBar.isVisible()) {
-			scrollBar.extractRenderState(context, mouseX, mouseY, delta);
+			scrollBar.extractRenderState(context);
 		}
 	}
 

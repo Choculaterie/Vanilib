@@ -97,7 +97,9 @@ public class CustomButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
         boolean hovered = isPointerOver(mouseX, mouseY);
         int x1 = getX();
         int y1 = getY();

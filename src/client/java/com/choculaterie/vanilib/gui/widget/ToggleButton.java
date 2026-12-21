@@ -41,7 +41,9 @@ public class ToggleButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	protected void extractContents(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
 		boolean hovered = this.active && mouseX >= getX() && mouseY >= getY()
 			&& mouseX < getX() + getWidth() && mouseY < getY() + getHeight();
 

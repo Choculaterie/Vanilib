@@ -137,7 +137,9 @@ public class CustomTextField extends EditBox {
 	}
 
 	@Override
-	public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
 		handleMouseInput(mouseX, mouseY);
 		handleKeyboardInput();
 

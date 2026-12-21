@@ -179,7 +179,10 @@ public class TextInputPopup implements Renderable, GuiEventListener {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.partialTicks();
         handleEscapeKey();
 
         Minecraft client = Minecraft.getInstance();
@@ -190,7 +193,7 @@ public class TextInputPopup implements Renderable, GuiEventListener {
 
         if (textField != null) {
             textField.setFocused(true);
-            textField.extractRenderState(context, mouseX, mouseY, delta);
+            textField.extractRenderState(context);
         }
 
         if (!errorMessage.isEmpty()) {
@@ -198,11 +201,11 @@ public class TextInputPopup implements Renderable, GuiEventListener {
         }
 
         if (cancelButton != null) {
-            cancelButton.extractRenderState(context, mouseX, mouseY, delta);
+            cancelButton.extractRenderState(context);
         }
 
         if (confirmButton != null) {
-            confirmButton.extractRenderState(context, mouseX, mouseY, delta);
+            confirmButton.extractRenderState(context);
         }
     }
 

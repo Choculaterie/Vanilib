@@ -87,28 +87,34 @@ public class CardListWidget<T> implements Renderable, GuiEventListener {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
+		float delta = context.partialTicks();
 		context.enableScissor(x, y, x + width, y + height);
 
 		int offsetY = (int) scrollAmount;
 		int currentY = 0;
 		int entryWidth = getEntryWidth();
 		boolean pointerInside = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-		int entryMouseY = pointerInside ? mouseY : Integer.MIN_VALUE / 2;
 		for (CardEntryWidget<T> entry : entries) {
 			int entryY = y + currentY - offsetY;
 			if (isEntryVisible(entryY, entry.getHeight())) {
 				entry.setX(x);
 				entry.setY(entryY);
 				entry.setWidth(entryWidth);
-				entry.extractRenderState(context, mouseX, entryMouseY, delta);
+				if (pointerInside) {
+					entry.extractRenderState(context);
+				} else {
+					context.extractWithoutMouse(() -> entry.extractRenderState(context));
+				}
 			}
 			currentY += entry.getHeight() + ENTRY_SPACING;
 		}
 
 		context.disableScissor();
 		if (scrollBar.isVisible()) {
-			scrollBar.extractRenderState(context, mouseX, mouseY, delta);
+			scrollBar.extractRenderState(context);
 		}
 	}
 

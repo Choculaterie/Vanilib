@@ -137,7 +137,9 @@ public class ScrollBar implements Renderable {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
         isHovered = isMouseOverHandle(mouseX, mouseY);
         drawScrollBar(context, getHandleHeight());
     }

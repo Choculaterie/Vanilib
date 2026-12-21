@@ -2,7 +2,7 @@ package com.choculaterie.vanilib.gui.widget;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 public class LoadingSpinner implements Renderable {
@@ -35,9 +35,9 @@ public class LoadingSpinner implements Renderable {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor context) {
 		int frame = currentFrame();
-		context.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, frame * FRAME_HEIGHT,
+		context.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, 0, frame * FRAME_HEIGHT,
 				getWidth(), getHeight(), FRAME_WIDTH, FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT * FRAME_MS.length);
 	}
 

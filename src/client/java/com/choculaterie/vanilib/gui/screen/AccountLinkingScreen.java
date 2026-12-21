@@ -64,16 +64,19 @@ public class AccountLinkingScreen extends Screen {
 		addRenderableWidget(linkBtn);
 
 		copyUrlBtn = new CustomButton(cx - btnW / 2, btnY, btnW, BTN_SIZE, Component.literal("Copy URL"), b -> copyAuthUrl());
-		copyUrlBtn.visible = false;
+		copyUrlBtn.setVisible(false);
 		addRenderableWidget(copyUrlBtn);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor renderContext, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor renderContext) {
+		int mouseX = renderContext.mouseX();
+		int mouseY = renderContext.mouseY();
+		float delta = renderContext.partialTicks();
 		renderContext.fill(0, 0, this.width, this.height, UITheme.Colors.BACKGROUND);
 		renderContext.fill(0, 0, this.width, UITheme.Dimensions.TITLE_BAR_HEIGHT, UITheme.Colors.PANEL_BG);
 		UIDraw.hDivider(renderContext, 0, this.width, UITheme.Dimensions.TITLE_BAR_HEIGHT, UITheme.Colors.DIVIDER);
-		super.extractRenderState(renderContext, mouseX, mouseY, delta);
+		super.extractRenderState(renderContext);
 		int cx = this.width / 2;
 		int btnY = this.height / 2 - 10;
 
@@ -156,8 +159,8 @@ public class AccountLinkingScreen extends Screen {
 				String authUrl = api.getOAuthAuthorizeUrl(currentFlowId);
 				runOnClient(() -> {
 					pendingAuthUrl = authUrl;
-					if (linkBtn != null) linkBtn.visible = false;
-					if (copyUrlBtn != null) copyUrlBtn.visible = true;
+					if (linkBtn != null) linkBtn.setVisible(false);
+					if (copyUrlBtn != null) copyUrlBtn.setVisible(true);
 					linkingStatus = "Waiting for approval...";
 					try {
 						com.mojang.blaze3d.Blaze3D.openUri(new java.net.URI(authUrl));
@@ -248,8 +251,8 @@ public class AccountLinkingScreen extends Screen {
 
 	private void resetFlowUi() {
 		pendingAuthUrl = null;
-		if (linkBtn != null) linkBtn.visible = true;
-		if (copyUrlBtn != null) copyUrlBtn.visible = false;
+		if (linkBtn != null) linkBtn.setVisible(true);
+		if (copyUrlBtn != null) copyUrlBtn.setVisible(false);
 	}
 
 	private void autoJoinServerAndLink(String linkCode) {

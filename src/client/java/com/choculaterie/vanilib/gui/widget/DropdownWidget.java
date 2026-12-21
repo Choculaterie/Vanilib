@@ -115,7 +115,10 @@ public class DropdownWidget implements Renderable, GuiEventListener {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.partialTicks();
         if (!isOpen || items.isEmpty()) return;
 
         int height = getDropdownHeight();

@@ -96,7 +96,9 @@ public class CardEntryWidget<T> implements Renderable, GuiEventListener {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
 		hovered = mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + calculatedHeight;
 
 		int bgColor = hovered ? UITheme.Colors.SURFACE_HOVER : UITheme.Colors.SURFACE;

@@ -156,7 +156,10 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.partialTicks();
         Minecraft client = Minecraft.getInstance();
         long windowHandle = Minecraft.getInstance().getWindow().handle();
 
@@ -206,10 +209,10 @@ public class ConfirmPopup implements Renderable, GuiEventListener {
         }
 
         if (cancelButton != null) {
-            cancelButton.extractRenderState(context, mouseX, mouseY, delta);
+            cancelButton.extractRenderState(context);
         }
         if (confirmButton != null) {
-            confirmButton.extractRenderState(context, mouseX, mouseY, delta);
+            confirmButton.extractRenderState(context);
         }
     }
 

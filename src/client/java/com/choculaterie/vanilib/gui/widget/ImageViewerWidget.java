@@ -154,7 +154,7 @@ public class ImageViewerWidget {
         }
 
         if (closeButton != null) {
-            closeButton.extractRenderState(context, mouseX, mouseY, delta);
+            closeButton.extractRenderState(context);
         }
     }
 
@@ -197,10 +197,10 @@ public class ImageViewerWidget {
         UIDraw.text(context, pageText, textX, textY, UITheme.Colors.TEXT_SUBTITLE);
 
         if (prevButton != null) {
-            prevButton.extractRenderState(context, mouseX, mouseY, delta);
+            prevButton.extractRenderState(context);
         }
         if (nextButton != null) {
-            nextButton.extractRenderState(context, mouseX, mouseY, delta);
+            nextButton.extractRenderState(context);
         }
     }
 

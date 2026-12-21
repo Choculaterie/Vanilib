@@ -90,7 +90,9 @@ public class ModMessageBanner implements Renderable, GuiEventListener {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
         if (!visible || message == null || !message.hasMessage()) {
             return;
         }

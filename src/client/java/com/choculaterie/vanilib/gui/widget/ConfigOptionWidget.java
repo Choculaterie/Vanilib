@@ -142,22 +142,25 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
+		float delta = context.partialTicks();
 		int textY = y + (height - UITheme.Typography.CAP_HEIGHT) / 2;
 		UIDraw.text(context, config.getName(), x, textY, UITheme.Colors.TEXT_PRIMARY);
 
 		switch (config.getType()) {
-			case BOOLEAN -> toggleButton.extractRenderState(context, mouseX, mouseY, delta);
+			case BOOLEAN -> toggleButton.extractRenderState(context);
 			case OPTION_LIST -> {
-				dropdownHeaderButton.extractRenderState(context, mouseX, mouseY, delta);
-				dropdownWidget.extractRenderState(context, mouseX, mouseY, delta);
+				dropdownHeaderButton.extractRenderState(context);
+				dropdownWidget.extractRenderState(context);
 			}
-			case INTEGER, DOUBLE, STRING -> textField.extractRenderState(context, mouseX, mouseY, delta);
+			case INTEGER, DOUBLE, STRING -> textField.extractRenderState(context);
 		}
 
-		resetButton.visible = config.isModified();
-		if (resetButton.visible) {
-			resetButton.extractRenderState(context, mouseX, mouseY, delta);
+		resetButton.setVisible(config.isModified());
+		if (resetButton.isVisible()) {
+			resetButton.extractRenderState(context);
 		}
 	}
 
@@ -194,7 +197,7 @@ public class ConfigOptionWidget implements Renderable, GuiEventListener {
 			}
 		}
 
-		if (resetButton.visible && isInside(resetButton, mouseX, mouseY)) {
+		if (resetButton.isVisible() && isInside(resetButton, mouseX, mouseY)) {
 
 		    UIDraw.playClick();
 			config.resetToDefault();
