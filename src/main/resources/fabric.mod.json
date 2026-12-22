@@ -9,7 +9,9 @@
         "soller"
     ],
     "contact": {
-        "sources": "https://github.com/Choculaterie/Vanilib"
+        "homepage": "https://choculaterie.com/mods/Vanilib",
+        "sources": "https://github.com/Choculaterie/Vanilib",
+        "issues": "https://github.com/Choculaterie/Vanilib/issues"
     },
     "license": "AGPL-3.0-only",
     "icon": "assets/vanilib/icon.png",
