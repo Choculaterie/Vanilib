@@ -15,7 +15,7 @@
     },
     "license": "AGPL-3.0-only",
     "icon": "assets/vanilib/icon.png",
-    "environment": "client",
+    "environment": "*",
     "entrypoints": {
         "client": ["com.choculaterie.vanilib.VanilibClient"]
     },
